@@ -78,6 +78,8 @@ class TablibHTMLParser(HTMLParser):
         self.table_open = False
         self.thead_open = False
         self.cell_open = False
+        # Depth of tables nested inside the selected table.
+        self.nested_depth = 0
         self.headers = []
         self.current_row = []
         self.current_data = ''
@@ -90,13 +92,23 @@ class TablibHTMLParser(HTMLParser):
             self.table_open = True
             self.table_found = True
         elif self.table_open:
-            if tag == 'thead':
+            if tag == 'table':
+                # A table nested in a cell: its text stays in the outer cell,
+                # its structure is ignored.
+                self.nested_depth += 1
+            elif self.nested_depth:
+                return
+            elif tag == 'thead':
                 self.thead_open = True
             elif tag in ['td', 'th']:
                 self.cell_open = True
 
     def handle_endtag(self, tag):
         if not self.table_open:
+            return
+        if self.nested_depth:
+            if tag == 'table':
+                self.nested_depth -= 1
             return
         if tag == 'table':
             self.table_open = False
